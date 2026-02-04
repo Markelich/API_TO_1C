@@ -1,13 +1,13 @@
 const express = require('express')
 const cors = require('cors')
 const axios = require('axios')
+require('dotenv').config({ path: '.env' });
 
-const username = '1csync'
-const password = 'aCRE1zwmneeR'
-const url = 'http://10.1.25.44/Zup/hs/personnel/movements?BeginDate=19.01.2026&EndDate=20.01.2026&Event=0&FIO=&Department=0'
-const port = 1488
-const authString = `${username}:${password}`;
-const base64Auth = Buffer.from(authString).toString('base64');
+const PERSONNEL_MOVEMENTS = process.env.PERSONNEL_MOVEMENTS
+const VACATIONERS_AND_ABSENTEES = process.env.VACATIONERS_AND_ABSENTEES
+const AUTH = process.env.AUTH
+const HOST = process.env.HOST
+const PORT = process.env.PORT
 
 
 const app = express()
@@ -16,24 +16,42 @@ const corsOptions = {
     origin: '*'
   };
   
-  app.use(cors(corsOptions));
+app.use(cors(corsOptions));
 
-app.get('/vacationersAndAbsentees', (req, res) => {
-    axios.get(url, {
-            headers: {
-                Authorization: `Basic ${base64Auth}`
+
+
+
+app.get('/personalMovements/:BeginDate/:EndDate', async (req, res) => {
+    const { BeginDate, EndDate } = req.params
+    const filter = `?BeginDate=${BeginDate}&EndDate=${EndDate}&Event=0&FIO=&Department=0`
+    console.log(filter)
+    await GetAPI(PERSONNEL_MOVEMENTS, req, res, filter)
+})
+
+app.get('/vacationersAndAbsentees', async (req, res) => {
+    const filter = `?FIO=0&Department=0`
+    await GetAPI(VACATIONERS_AND_ABSENTEES, req, res, filter)
+})
+
+
+
+
+const GetAPI = async (url, req, res, filter) => {
+    try{
+        const response = await axios.get(`${url}${filter}`, {
+            headers: { 
+                'Authorization': `Basic ${AUTH}`
             }
         })
-    .then((response) => {
         res.send(response.data)
-    })
-    .catch((reject) => {
-        res.send("Data is denided")
-    })
+    }
+    catch (error) {
+        res.send(error.data)
+    }
+}
 
-});
 
 
-app.listen(port, () => {
-  console.log(`APIServer is running on http://10.1.2.8:${port}`);
-});
+app.listen(PORT, () => {
+  console.log(`APIServer is running on http://${HOST}:${PORT}`);
+})
